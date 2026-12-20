@@ -71,6 +71,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 @keyframes pulse{50%{transform:scale(1.06)}}
 .lb.lock{background:#ddd6c8;box-shadow:0 3px 0 #c4bba9;color:#8a8070;cursor:default}
 .lb.lock .tagv{background:#8a8070;color:#fff}
+#splash{position:absolute;inset:0;z-index:80;background:#3B2C85;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s;cursor:pointer;font-family:system-ui,sans-serif}
+#splash.off{opacity:0;pointer-events:none}
+#splash svg{width:170px;height:auto;animation:sIn .7s cubic-bezier(.2,.9,.3,1.3) both}
+#splash .sw{font-weight:700;font-size:38px;line-height:1.05;color:#fff;text-align:center;animation:sUp .6s .35s both}
+#splash .sw span{color:#FF9A6E}
+#splash .sp2{font-size:15px;color:#C9C0F0;letter-spacing:.5px;animation:sUp .6s .6s both}
+@keyframes sIn{from{transform:scale(.4) rotate(-12deg);opacity:0}}
+@keyframes sUp{from{transform:translateY(14px);opacity:0}}
+#splash .gear{transform-origin:70px 80px;animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#adv small{font-weight:600;opacity:.8}
 </style>
 </head>
 <body>
@@ -101,7 +112,21 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
     <p id="loseTxt">The road is still jammed.</p>
     <div class="row"><button class="btn gold" id="bAd">▶ Watch ad · +5 moves</button><button class="btn" id="bRetry">↻ Retry</button><button class="btn" id="bHome2">☰ Levels</button></div>
   </div></div>
-  <div id="adv"><div>Ad playing…</div><small id="advT">3</small></div>
+<div id="splash" role="dialog" aria-label="Imaginary Works">
+  <svg viewBox="20 4 112 114" aria-hidden="true">
+    <g class="gear" fill="#FF7A45">
+      <rect x="64" y="46" width="12" height="12" rx="2"/><rect x="64" y="46" width="12" height="12" rx="2" transform="rotate(45 70 80)"/>
+      <rect x="64" y="46" width="12" height="12" rx="2" transform="rotate(90 70 80)"/><rect x="64" y="46" width="12" height="12" rx="2" transform="rotate(135 70 80)"/>
+      <rect x="64" y="46" width="12" height="12" rx="2" transform="rotate(180 70 80)"/><rect x="64" y="46" width="12" height="12" rx="2" transform="rotate(225 70 80)"/>
+      <rect x="64" y="46" width="12" height="12" rx="2" transform="rotate(270 70 80)"/><rect x="64" y="46" width="12" height="12" rx="2" transform="rotate(315 70 80)"/>
+      <circle cx="70" cy="80" r="27"/><circle cx="70" cy="80" r="9" fill="#3B2C85"/>
+    </g>
+    <g fill="#FFFFFF"><circle cx="44" cy="58" r="20"/><circle cx="70" cy="42" r="26"/><circle cx="97" cy="56" r="21"/><rect x="44" y="56" width="54" height="22"/><circle cx="44" cy="68" r="10"/><circle cx="97" cy="68" r="10"/></g>
+    <path d="M118 8C119 15 121 17 128 18C121 19 119 21 118 28C117 21 115 19 108 18C115 17 117 15 118 8Z" fill="#FFC93C"/>
+  </svg>
+  <div class="sw">Imaginary <span>Works</span></div>
+  <div class="sp2">presents</div>
+  <div id="adv"><div id="advH">Ad playing…</div><small id="advT">3</small></div>
 </div>
 
 <script>
@@ -438,6 +463,7 @@ function genLevel(sp){
   NET=buildNet(sp);sp.vr=sp.vip?vipRoute(sp):null;if(sp.vip&&!sp.vr)sp.vip=false;
   let best=null,bs=-1;
   for(let k=0;k<4;k++){const vs=genOnce(sp,sp.lv*7919+13+k*101);const d=solveDepth(vs);let sc=vs.length+d*2;if(sp.vip)sc+=routeBlockers(vs,sp.vr.cells)*5;if(sc>bs){bs=sc;best=vs}}
+  if(sp.vip){const bay=sp.vr.cells.slice(0,2).map(([x,y])=>y*sp.c+x);best=best.filter(v=>!bay.includes(v.y*sp.c+v.x))}
   best.forEach((v,i)=>v.id=i);return best;
 }
 
@@ -721,17 +747,46 @@ function drawBeams(g,x,y,hd,len,w){g.save();g.translate(x,y);g.rotate(hd);
   const gr=g.createLinearGradient(len/2,0,len/2+1,0);gr.addColorStop(0,'rgba(255,240,180,.5)');gr.addColorStop(1,'rgba(255,240,180,0)');g.fillStyle=gr;g.beginPath();g.moveTo(len/2,-w);g.lineTo(len/2+1,-w-.28);g.lineTo(len/2+1,w+.28);g.lineTo(len/2,w);g.closePath();g.fill();g.restore()}
 function vipPts(){const vr=SP.vr,[ex,ey]=vr.cells[0],[dx,dy]=DIRS[vr.d0],[lx,ly]=vr.cells[vr.cells.length-1],[fx,fy]=DIRS[vr.d1];
   return[[ex+.5-dx*6,ey+.5-dy*6],...vr.cells.map(([x,y])=>[x+.5,y+.5]),[lx+.5+fx*30,ly+.5+fy*30]]}
+function ambulance(g,t,night){// top-down, front = +x, about one cell long
+  g.fillStyle='rgba(0,0,0,.28)';rr(g,-.44,-.27,.94,.6,.14);g.fill();
+  g.fillStyle='#f4f6f8';rr(g,-.48,-.3,.96,.6,.14);g.fill();g.strokeStyle='#c9ced6';g.lineWidth=.025;g.stroke();
+  g.fillStyle='#e53935';g.fillRect(-.48,-.3,.96,.07);g.fillRect(-.48,.23,.96,.07);
+  g.fillStyle='#24303f';rr(g,.24,-.24,.17,.48,.06);g.fill();
+  g.fillStyle='#e53935';g.fillRect(-.21,-.05,.26,.1);g.fillRect(-.13,-.13,.1,.26);
+  const on=Math.floor(t*6)%2;
+  g.fillStyle=on?'#ff2d2d':'#7a1010';rr(g,.08,-.2,.1,.17,.03);g.fill();
+  g.fillStyle=on?'#1d4fbf':'#3d8bff';rr(g,.08,.03,.1,.17,.03);g.fill();
+  g.fillStyle='#fff7c2';g.fillRect(.44,-.24,.04,.09);g.fillRect(.44,.15,.04,.09);
+  if(night){g.save();g.globalCompositeOperation='lighter';const c=on?'rgba(255,60,60,.5)':'rgba(70,130,255,.5)';
+    const gr=g.createRadialGradient(.13,on?-.11:.11,0,.13,on?-.11:.11,.7);gr.addColorStop(0,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(-.6,-.8,1.4,1.6);g.restore()}
+}
 function drawBus(g,t){
   if(!bus||bus.gone)return;const[x,y,hd]=poseAt(bus,bus.s);
   g.save();g.translate(x,y);g.rotate(hd);
-  const gl=.5+.5*Math.sin(t*5);g.save();g.shadowColor='rgba(255,210,60,'+(.5+gl*.5)+')';g.shadowBlur=.4;g.strokeStyle='rgba(255,210,60,'+(.6+gl*.4)+')';g.lineWidth=.07;rr(g,-1.5,-.46,3,.92,.2);g.stroke();g.restore();
-  g.scale(1.02,1.08);bus_art(g,'#0b5d3b');
-  const on=Math.floor(t*6)%2;g.fillStyle=on?'#ff3b3b':'#5a1515';rr(g,.9,-.3,.12,.22,.03);g.fill();g.fillStyle=on?'#1f3f8f':'#3b8bff';rr(g,.9,.08,.12,.22,.03);g.fill();
-  g.restore();
-  if(!bus.go){// badge pinned to the screen edge where the bus waits
-    const bx=Math.max(wl+.65,Math.min(wr-.65,x)),by=Math.max(wt+1.6,Math.min(wb-1.2,y));
-    g.save();g.translate(bx,by);const s3=1+Math.sin(t*5)*.06;g.scale(s3,s3);g.fillStyle='rgba(0,0,0,.3)';rr(g,-.5,-.28,1.06,.6,.16);g.fill();g.fillStyle='#FFD000';rr(g,-.52,-.3,1.04,.6,.16);g.fill();g.strokeStyle='#2a2620';g.lineWidth=.03;g.stroke();
-    txt(g,'VIP BUS',0,-.08,.15,'#1d1d1f');txt(g,'waiting',0,.12,.11,'#1d1d1f',null,800);g.restore()}
+  if(!bus.go){const gl=.5+.5*Math.sin(t*5);g.save();g.shadowColor='rgba(255,210,60,'+(.5+gl*.5)+')';g.shadowBlur=.3;g.strokeStyle='rgba(255,210,60,'+(.6+gl*.4)+')';g.lineWidth=.06;rr(g,-.54,-.36,1.08,.72,.18);g.stroke();g.restore()}
+  ambulance(g,t,SP.night);g.restore();
+  if(!bus.go){// small sign on the empty bay cell at the board edge
+    const[ex,ey]=SP.vr.cells[0];const bx=ex+.5,by=ey+.5;
+    g.save();g.translate(bx,by);const s3=1+Math.sin(t*5)*.05;g.scale(s3,s3);g.fillStyle='rgba(0,0,0,.3)';rr(g,-.44,-.17,.92,.38,.12);g.fill();g.fillStyle='#FFD000';rr(g,-.46,-.19,.92,.38,.12);g.fill();g.strokeStyle='#2a2620';g.lineWidth=.025;g.stroke();
+    txt(g,'WAITING',0,.0,.13,'#1d1d1f');g.restore()}
+}
+let HINT=null;
+function hintSeq(){const g=grid.slice(),nd=SP.vip?vipNeed():null,out=[];
+  for(let k=0;k<3;k++){const cand=L.vs.filter(v=>!v.gone&&v.st==='idle'&&!out.includes(v)&&!pathBlock(v,g));if(!cand.length)break;
+    const pick=(nd&&cand.find(v=>nd.has(v.id)))||cand[0];out.push(pick);g[pick.y*L.c+pick.x]=-1}return out}
+function drawHint(g,t){
+  if(!HINT)return;HINT.list=HINT.list.filter(v=>!v.gone&&v.st==='idle');if(!HINT.list.length){HINT=null;return}
+  g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='rgba(6,8,16,.66)';g.fillRect(0,0,cv.width,cv.height);g.restore();worldT(g);
+  const up=window.R3D&&window.R3D.ready?.2:0,pul=.5+.5*Math.sin(t*6);
+  HINT.list.forEach((v,i)=>{const[x,y,hd]=vPose(v,t);
+    const gr=g.createRadialGradient(x,y,.1,x,y,.85);gr.addColorStop(0,'rgba(255,214,40,'+(.75+.25*pul)+')');gr.addColorStop(1,'rgba(255,214,40,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,.85,0,7);g.fill();
+    drawRick(g,v,t);
+    g.save();g.translate(x,y-up*.85);g.rotate(hd);g.translate(-.08,0);whiteArrow(g,v.kind,.6,false);g.restore();
+    const bx=x+.36,by=y-.42;circ(g,bx,by,.2,'#2a2620');circ(g,bx,by,.17,'#FFD000');txt(g,String(i+1),bx,by+.01,.22,'#2a2620')});
+  const v=HINT.list[0],[x,y]=vPose(v,t),bob=Math.sin(t*7)*.12,py=y-.95+bob;// pointer above the first one
+  g.save();g.translate(x,py);g.fillStyle='#FFD000';g.strokeStyle='#2a2620';g.lineWidth=.05;g.lineJoin='round';
+  g.beginPath();g.moveTo(-.13,-.42);g.lineTo(.13,-.42);g.lineTo(.13,-.12);g.lineTo(.28,-.12);g.lineTo(0,.2);g.lineTo(-.28,-.12);g.lineTo(-.13,-.12);g.closePath();g.stroke();g.fill();g.restore();
+  txt(g,'Tap here',x,py-.62,.22,'#FFD000');
 }
 function routeClear(){return SP.vr.cells.every(([x,y])=>grid[y*L.c+x]<0)}
 function vipNeed(){const g=buildGrid(L.vs),nd=new Set(),st=[];for(const[x,y]of SP.vr.cells){const o=g[y*L.c+x];if(o>=0&&!nd.has(o)){nd.add(o);st.push(o)}}
@@ -741,12 +796,12 @@ function loadLevel(lv){SP=levelSpec(lv);L={c:SP.c,r:SP.r,vs:genLevel(SP)};grid=b
 let bannerT=0;
 function banner(a,b,c2){$('bn1').textContent=a;$('bn2').textContent=b;$('bn3').textContent=c2||'';$('banner').classList.add('on');clearTimeout(bannerT);bannerT=setTimeout(()=>$('banner').classList.remove('on'),2400)}
 function startLevel(){
-  loadLevel(S.level);moves=0;parts=[];bang=[];loseT=0;bus=null;
+  loadLevel(S.level);HINT=null;moves=0;parts=[];bang=[];loseT=0;bus=null;
   if(SP.vip){need=vipNeed().size;limit=need+Math.max(4,Math.ceil(need*.5));bus={path:samplePath(vipPts()),s:0,go:false,gone:false,sp:0}}
   else{need=L.vs.length;limit=need+Math.max(3,Math.ceil(need*.15))}
   layout();buildScene();ui();state='play';
   const extra=[];if(SP.ring)extra.push('Roundabout');if(SP.night)extra.push('Night');
-  if(SP.vip)banner('VIP bus!','Clear the gold route',SP.vr.turns+' turns · '+need+' rickshaws in the way · '+SP.city.name);
+  if(SP.vip)banner('Ambulance!','Clear the gold route for it',SP.vr.turns+' turns · '+need+' rickshaws in the way · '+SP.city.name);
   else banner(SP.idx===0&&S.level>1?'New city!':'Level '+S.level,SP.city.name+' · '+SP.area,[L.vs.length+' rickshaws',...extra].join(' · '));
 }
 function ui(){const sp=SP||levelSpec(S.level);const left=Math.max(0,limit-moves);$('mvn').textContent=left;$('mv').classList.toggle('low',left<=3);
@@ -754,6 +809,7 @@ function ui(){const sp=SP||levelSpec(S.level);const left=Math.max(0,limit-moves)
 }
 let toastT=0;function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),1600)}
 function tapVehicle(v){
+  if(HINT){if(HINT.list.includes(v))HINT.list=HINT.list.filter(o=>o!==v);else HINT=null}
   const b=pathBlock(v,grid);v.hint=0;moves++;
   if(!b){grid[v.y*L.c+v.x]=-1;v.st='exit';v.s=0;v.sp=2.4;SFX.go();if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}}
   else{
@@ -779,7 +835,7 @@ function renderHome(){
     h+='<div class="lvcity"><b>'+city.name+'</b><span>Levels '+(b+1)+'–'+(b+10)+'</span></div><div class="lvrow">';
     for(let n=b+1;n<=b+10;n++){const st=(S.stars||{})[n]||0,open=n<=max,cur=n===max,vip=n%5===0;
       h+='<button class="lb'+(open?'':' lock')+(cur?' cur':'')+(vip?' vip':'')+'" data-n="'+n+'"'+(open?'':' disabled')+'>'+(open?'<span class="n">'+n+'</span>':'<span class="n">🔒</span>')+
-        (vip?'<span class="tagv">VIP</span>':'')+'<span class="st">'+(open?'★★★'.slice(0,st).padEnd(3,'☆'):'')+'</span></button>'}
+        (vip?'<span class="tagv">🚑</span>':'')+'<span class="st">'+(open?'★★★'.slice(0,st).padEnd(3,'☆'):'')+'</span></button>'}
     h+='</div>'}
   $('lvgrid').innerHTML=h;
   $('lvgrid').querySelectorAll('.lb:not(.lock)').forEach(b=>b.onclick=()=>playLevel(+b.dataset.n));
@@ -792,17 +848,50 @@ $('bLevels').onclick=showHome;$('bClose').onclick=closeHome;
 $('oHome').addEventListener('click',e=>{if(e.target.id==='oHome')closeHome()});
 $('bHome').onclick=showHome;$('bHome2').onclick=showHome;
 $('bRestart').onclick=()=>{if(state==='play'||state==='won'){$('oWin').classList.remove('on');startLevel()}};
-$('bHint').onclick=()=>{if(state!=='play')return;if(S.coins<20){toast('Need 20 coins for a hint');return}
-  const cand=L.vs.filter(v=>!v.gone&&v.st==='idle'&&!pathBlock(v,grid));const nd=SP.vip?vipNeed():null;const free=(nd&&cand.find(v=>nd.has(v.id)))||cand[0];if(!free)return;S.coins-=20;save();ui();free.hint=2.5;SFX.coin()};
-$('bNext').onclick=()=>{$('oWin').classList.remove('on');startLevel()};
+$('bHint').onclick=()=>{if(state!=='play')return;if(HINT){toast('Follow the numbers 1, 2, 3');return}const seq=hintSeq();if(!seq.length)return;
+  if(S.coins<20){toast('Free hint after a short ad');playAd(()=>{HINT={list:hintSeq()}});return}
+  S.coins-=20;save();ui();HINT={list:seq};SFX.coin()};
+
+/* ---- splash ---- */
+function hideSplash(){const e=$('splash');if(!e||e.classList.contains('off'))return;e.classList.add('off');setTimeout(()=>e.remove(),800)}
+if(document.readyState==='complete')setTimeout(hideSplash,2000);else addEventListener('load',()=>setTimeout(hideSplash,2000));$('splash').onclick=hideSplash;
+/* ---- AdMob (Android app). Google test IDs until the real Rickshaw Jam ad units are added. ---- */
+const ADS={test:true,rewarded:'',inter:''};
+if(ADS.test){ADS.rewarded='ca-app-pub-3940256099942544/5224354917';ADS.inter='ca-app-pub-3940256099942544/1033173712'}
+const AdS={on:false,rewardOk:false,rewardRes:null,interRes:null,rewardReady:false,interReady:false,can:true};
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+function plug(n){const C=window.Capacitor;try{if(C&&C.Plugins&&C.Plugins[n])return C.Plugins[n];if(C&&C.registerPlugin)return C.registerPlugin(n)}catch(_){}return null}
+function adMob(){return NATIVE?plug('AdMob'):null}
+async function adsInit(){const A=adMob();if(!A)return;try{
+  await A.initialize({initializeForTesting:ADS.test});
+  try{const ci=await A.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED'){const r=await A.showConsentForm();AdS.can=r?r.canRequestAds!==false:true}else if(ci&&ci.canRequestAds===false)AdS.can=false}catch(_){}
+  A.addListener('onRewardedVideoAdReward',()=>{AdS.rewardOk=true});
+  A.addListener('onRewardedVideoAdDismissed',()=>{const f=AdS.rewardRes;AdS.rewardRes=null;f&&f(AdS.rewardOk)});
+  A.addListener('onRewardedVideoAdFailedToShow',()=>{const f=AdS.rewardRes;AdS.rewardRes=null;f&&f(null)});
+  A.addListener('interstitialAdDismissed',()=>{const f=AdS.interRes;AdS.interRes=null;f&&f()});
+  A.addListener('interstitialAdFailedToShow',()=>{const f=AdS.interRes;AdS.interRes=null;f&&f()});
+  AdS.on=true;prepRew();prepInt()}catch(e){AdS.on=false}}
+async function prepRew(){const A=adMob();if(!A||!AdS.can)return;try{await A.prepareRewardVideoAd({adId:ADS.rewarded,isTesting:ADS.test});AdS.rewardReady=true}catch(_){AdS.rewardReady=false}}
+async function prepInt(){const A=adMob();if(!A||!AdS.can)return;try{await A.prepareInterstitial({adId:ADS.inter,isTesting:ADS.test});AdS.interReady=true}catch(_){AdS.interReady=false}}
+function demoAd(title,cb){$('advH').textContent=title;$('adv').classList.add('on');let n=3;$('advT').textContent=n;const iv=setInterval(()=>{n--;$('advT').textContent=n;if(n<=0){clearInterval(iv);$('adv').classList.remove('on');cb(true)}},800)}
+function playAd(cb){const A=adMob();if(!A||!AdS.on)return demoAd('Ad playing…',()=>cb());
+  if(!AdS.rewardReady){toast('No ad right now. Here is your reward anyway!');cb();prepRew();return}
+  AdS.rewardOk=false;AdS.rewardReady=false;let done=false;
+  const fin=ok=>{if(done)return;done=true;prepRew();if(ok===false){toast('Watch the whole ad to get the reward');return}if(ok===null)toast('No ad right now. Here is your reward anyway!');cb()};
+  AdS.rewardRes=fin;A.showRewardVideoAd().then(r=>{if(r&&(r.amount!=null||r.type))AdS.rewardOk=true}).catch(()=>fin(null))}
+function playInterstitial(cb){const A=adMob();if(!A||!AdS.on)return cb();
+  if(!AdS.interReady){prepInt();cb();return}AdS.interReady=false;let done=false;const fin=()=>{if(done)return;done=true;prepInt();cb()};
+  AdS.interRes=fin;A.showInterstitial().catch(fin)}
+setTimeout(adsInit,2600);
+$('bNext').onclick=()=>{$('oWin').classList.remove('on');if(S.level>4&&S.level%3===1)playInterstitial(startLevel);else startLevel()};
 $('bRetry').onclick=()=>{$('oLose').classList.remove('on');startLevel()};
-$('bAd').onclick=()=>{$('adv').classList.add('on');let n=3;$('advT').textContent=n;const iv=setInterval(()=>{n--;$('advT').textContent=n;if(n<=0){clearInterval(iv);$('adv').classList.remove('on');$('oLose').classList.remove('on');limit=Math.max(limit,moves+5);ui();state='play'}},800)};
+$('bAd').onclick=()=>playAd(()=>{$('oLose').classList.remove('on');limit=Math.max(limit,moves+5);ui();state='play';SFX.coin()});
 $('lvl').onclick=showHome;
 function winLevel(){
   state='won';let stars;
   stars=moves<=need+(SP.vip?1:0)?3:moves<=need+2+(SP.vip?1:0)?2:1;
   const reward=10+S.level*2+(stars===3?10:0)+(SP.vip?15:0);S.coins+=reward;S.stars=S.stars||{};S.stars[S.level]=Math.max(S.stars[S.level]||0,stars);S.level++;S.max=Math.max(S.max||1,S.level);save();
-  $('wTitle').textContent=SP.vip?'VIP bus got through! 🚌':'Traffic cleared!';
+  $('wTitle').textContent=SP.vip?'Ambulance got through! 🚑':'Traffic cleared!';
   $('wStars').innerHTML=[0,1,2].map(i=>'<span class="'+(i<stars?'on':'off')+'">★</span>').join('');
   const nx=levelSpec(S.level);
   $('wTxt').innerHTML=('Done in <b>'+moves+'</b> moves'+(stars===3?' — perfect!':''))+'<br>You earned <b>'+reward+'</b> coins.'+(nx.ci!==SP.ci?'<br><br>Next stop: <b>'+nx.city.name+'</b> 🛺':'');
@@ -831,18 +920,17 @@ function frame(now){
   }
   // VIP bus: rolls up to the edge, waits, then drives the whole route once it is clear
   if(bus&&!bus.gone){
-    if(!bus.go){bus.s=Math.min(3.2,bus.s+dt*3);if(state==='play'&&routeClear()){bus.go=true;bus.sp=2;tone(700,.25,'square',.03,1100);tone(700,.25,'square',.03,1100,.3)}}
-    else{bus.sp=Math.min(bus.sp+9*dt,15);bus.s+=bus.sp*dt;const[bx,by]=poseAt(bus,bus.s);if(bus.s>8&&(bx<wl-3||bx>wr+3||by<wt-3||by>wb+3))bus.gone=true}
+    if(!bus.go){bus.s=Math.min(7,bus.s+dt*4);if(state==='play'&&routeClear()){bus.go=true;bus.sp=2;tone(700,.25,'square',.03,1100);tone(700,.25,'square',.03,1100,.3)}}
+    else{bus.sp=Math.min(bus.sp+9*dt,15);bus.s+=bus.sp*dt;const[bx,by]=poseAt(bus,bus.s);if(bus.s>10&&(bx<wl-3||bx>wr+3||by<wt-3||by>wb+3))bus.gone=true}
   }
   const order=L.vs.filter(v=>!v.gone).map(v=>({v,y:vPose(v,t)[1]})).sort((a,b)=>a.y-b.y);
   for(const o of order)drawRick(cx,o.v,t);
-  drawBus(cx,t);
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];if(p.conf)continue;p.life-=dt;if(p.life<=0){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;cx.fillStyle='rgba(225,215,195,'+(p.life*(SP.night?.4:.9))+')';cx.beginPath();cx.arc(p.x,p.y,.05+(.5-p.life)*.4,0,7);cx.fill()}
   if(SP.night){cx.setTransform(1,0,0,1,0,0);cx.fillStyle='rgba(12,16,42,.62)';cx.fillRect(0,0,cv.width,cv.height);cx.globalCompositeOperation='lighter';if(ltC)cx.drawImage(ltC,0,0);worldT(cx);
-    for(const v of L.vs){if(v.gone||v.drop<=0)continue;const[x,y,hd]=vPose(v,t);drawBeams(cx,x,y,hd,.86,.08)}
-    if(bus&&!bus.gone){const[bx,by,bh]=poseAt(bus,bus.s);drawBeams(cx,bx,by,bh,2.9,.25)}
     cx.globalCompositeOperation='source-over'}
+  drawBus(cx,t);
   drawArrows(cx,t);
+  drawHint(cx,t);
   for(const k of kites){k.x+=k.vx*dt;if(k.x>wr+1)k.x=wl-1;const kx=k.x+Math.sin(t*.9+k.ph)*.25,ky=k.y+Math.cos(t*1.3+k.ph)*.15;
     cx.strokeStyle='rgba(255,255,255,.3)';cx.lineWidth=.01;cx.beginPath();cx.moveTo(kx,ky+.2);cx.quadraticCurveTo(kx-1.2,ky+2,kx-2.6,wb+1);cx.stroke();
     cx.save();cx.translate(kx,ky);cx.rotate(Math.sin(t*1.7+k.ph)*.25);cx.fillStyle=k.col;cx.beginPath();cx.moveTo(0,-.22);cx.lineTo(.17,0);cx.lineTo(0,.22);cx.lineTo(-.17,0);cx.closePath();cx.fill();
@@ -851,7 +939,7 @@ function frame(now){
     const s=.8+(.8-b.life)*.5;cx.save();cx.translate(b.x,b.y-.6);cx.scale(s,s);cx.fillStyle='#FFD23F';cx.beginPath();for(let k=0;k<12;k++){const a=k/12*Math.PI*2,rad=k%2?.15:.26;cx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad)}cx.closePath();cx.fill();cx.strokeStyle='#C62828';cx.lineWidth=.03;cx.stroke();txt(cx,'!',0,.01,.24,'#C62828');cx.restore()}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];if(!p.conf)continue;p.life-=dt;if(p.life<=0){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=20*dt;cx.save();cx.translate(p.x,p.y);cx.rotate(p.life*p.rs);cx.fillStyle=p.col;cx.fillRect(-.06,-.03,.12,.06);cx.restore()}
   if(state==='play'){if(SP.vip?(bus&&bus.gone):L.vs.every(v=>v.gone))winLevel()}
-  if(state==='losing'){if(levelDone())state='play';else{loseT-=dt;if(loseT<=0){state='lost';SFX.lose();$('loseTxt').textContent=SP.vip?'Out of moves. The VIP bus is still stuck.':'Out of moves. The road is still jammed.';$('oLose').classList.add('on')}}}
+  if(state==='losing'){if(levelDone())state='play';else{loseT-=dt;if(loseT<=0){state='lost';SFX.lose();$('loseTxt').textContent=SP.vip?'Out of moves. The ambulance is still stuck.':'Out of moves. The road is still jammed.';$('oLose').classList.add('on')}}}
   requestAnimationFrame(frame);
 }
 function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);if(L){layout();buildScene()}}
