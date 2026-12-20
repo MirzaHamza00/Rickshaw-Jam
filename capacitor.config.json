@@ -1,0 +1,9 @@
+{
+  "appId": "com.imaginaryworks.rickshawjam",
+  "appName": "Rickshaw Jam",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#1F283A",
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}
