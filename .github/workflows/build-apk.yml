@@ -25,7 +25,7 @@ jobs:
       - name: Install Capacitor
         run: npm install
       - name: Create and configure the Android project
-        run: scripts/setup-android.sh ${{ github.run_number }} "1.0.${{ github.run_number }}" "${{ vars.ADMOB_APP_ID || 'ca-app-pub-3940256099942544~3347511713' }}"
+        run: scripts/setup-android.sh ${{ github.run_number }} "1.0.${{ github.run_number }}" "${{ vars.ADMOB_APP_ID || 'ca-app-pub-8492279813789325~2254604457' }}"
       - name: Build the APK
         run: |
           cd android

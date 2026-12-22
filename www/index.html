@@ -856,7 +856,7 @@ $('bHint').onclick=()=>{if(state!=='play')return;if(HINT){toast('Follow the numb
 function hideSplash(){const e=$('splash');if(!e||e.classList.contains('off'))return;e.classList.add('off');setTimeout(()=>e.remove(),800)}
 if(document.readyState==='complete')setTimeout(hideSplash,2000);else addEventListener('load',()=>setTimeout(hideSplash,2000));$('splash').onclick=hideSplash;
 /* ---- AdMob (Android app). Google test IDs until the real Rickshaw Jam ad units are added. ---- */
-const ADS={test:true,rewarded:'',inter:''};
+const ADS={test:true,rewarded:'ca-app-pub-8492279813789325/6823057356',inter:'ca-app-pub-8492279813789325/2063032764'};
 if(ADS.test){ADS.rewarded='ca-app-pub-3940256099942544/5224354917';ADS.inter='ca-app-pub-3940256099942544/1033173712'}
 const AdS={on:false,rewardOk:false,rewardRes:null,interRes:null,rewardReady:false,interReady:false,can:true};
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());

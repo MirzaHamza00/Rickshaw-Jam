@@ -1,0 +1,83 @@
+name: Build Play Store release (AAB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name shown on Google Play (for example 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Check the signing key is set up
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AL: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ] || [ -z "$AL" ]; then
+            echo "::error::Signing secrets missing. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Switch ads from test to real
+        run: |
+          sed -i 's/const ADS={test:true,/const ADS={test:false,/' www/index.html
+          grep -q "const ADS={test:false," www/index.html
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Capacitor
+        run: npm install
+
+      - name: Create and configure the Android project
+        run: scripts/setup-android.sh $(( 1000 + ${{ github.run_number }} )) "${{ inputs.version_name }}" "${{ vars.ADMOB_APP_ID || 'ca-app-pub-8492279813789325~2254604457' }}"
+
+      - name: Build the App Bundle
+        run: |
+          cd android
+          ./gradlew bundleRelease --no-daemon
+
+      - name: Sign the App Bundle with the upload key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AL: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "$KS" | base64 -d > upload.jks
+          cp android/app/build/outputs/bundle/release/app-release.aab "Rickshaw-Jam-${{ inputs.version_name }}.aab"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore upload.jks -storepass "$PW" "Rickshaw-Jam-${{ inputs.version_name }}.aab" "$AL"
+          jarsigner -verify "Rickshaw-Jam-${{ inputs.version_name }}.aab"
+          rm upload.jks
+
+      - name: Save the App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rickshaw-Jam-${{ inputs.version_name }}-aab
+          path: Rickshaw-Jam-${{ inputs.version_name }}.aab
+
+      - name: Attach the App Bundle to a private draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: release-${{ inputs.version_name }}-${{ github.run_number }}
+          name: Rickshaw Jam ${{ inputs.version_name }} (Play upload, build ${{ github.run_number }})
+          draft: true
+          files: Rickshaw-Jam-${{ inputs.version_name }}.aab
