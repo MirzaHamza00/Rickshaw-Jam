@@ -92,3 +92,8 @@ jobs:
           name: Rickshaw Jam ${{ env.VNAME }} (Play upload, build ${{ github.run_number }})
           draft: true
           files: Rickshaw-Jam-${{ env.VNAME }}.aab
+
+      - name: Mark the build as finished
+        run: |
+          git tag "aab-built-${{ env.VNAME }}-${{ github.run_number }}"
+          git push origin "aab-built-${{ env.VNAME }}-${{ github.run_number }}"
