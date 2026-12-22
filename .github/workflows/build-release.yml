@@ -1,6 +1,8 @@
 name: Build Play Store release (AAB)
 
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       version_name:
@@ -15,6 +17,15 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - name: Work out the version name
+        env:
+          IN: ${{ inputs.version_name }}
+          REF: ${{ github.ref_name }}
+        run: |
+          V="$IN"
+          if [ -z "$V" ]; then V="${REF#v}"; fi
+          echo "VNAME=$V" >> "$GITHUB_ENV"
+
       - name: Get the code
         uses: actions/checkout@v4
 
@@ -49,7 +60,7 @@ jobs:
         run: npm install
 
       - name: Create and configure the Android project
-        run: scripts/setup-android.sh $(( 1000 + ${{ github.run_number }} )) "${{ inputs.version_name }}" "${{ vars.ADMOB_APP_ID || 'ca-app-pub-8492279813789325~2254604457' }}"
+        run: scripts/setup-android.sh $(( 1000 + ${{ github.run_number }} )) "${{ env.VNAME }}" "${{ vars.ADMOB_APP_ID || 'ca-app-pub-8492279813789325~2254604457' }}"
 
       - name: Build the App Bundle
         run: |
@@ -63,21 +74,21 @@ jobs:
           AL: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           echo "$KS" | base64 -d > upload.jks
-          cp android/app/build/outputs/bundle/release/app-release.aab "Rickshaw-Jam-${{ inputs.version_name }}.aab"
-          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore upload.jks -storepass "$PW" "Rickshaw-Jam-${{ inputs.version_name }}.aab" "$AL"
-          jarsigner -verify "Rickshaw-Jam-${{ inputs.version_name }}.aab"
+          cp android/app/build/outputs/bundle/release/app-release.aab "Rickshaw-Jam-${{ env.VNAME }}.aab"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore upload.jks -storepass "$PW" "Rickshaw-Jam-${{ env.VNAME }}.aab" "$AL"
+          jarsigner -verify "Rickshaw-Jam-${{ env.VNAME }}.aab"
           rm upload.jks
 
       - name: Save the App Bundle
         uses: actions/upload-artifact@v4
         with:
-          name: Rickshaw-Jam-${{ inputs.version_name }}-aab
-          path: Rickshaw-Jam-${{ inputs.version_name }}.aab
+          name: Rickshaw-Jam-${{ env.VNAME }}-aab
+          path: Rickshaw-Jam-${{ env.VNAME }}.aab
 
       - name: Attach the App Bundle to a private draft release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: release-${{ inputs.version_name }}-${{ github.run_number }}
-          name: Rickshaw Jam ${{ inputs.version_name }} (Play upload, build ${{ github.run_number }})
+          tag_name: release-${{ env.VNAME }}-${{ github.run_number }}
+          name: Rickshaw Jam ${{ env.VNAME }} (Play upload, build ${{ github.run_number }})
           draft: true
-          files: Rickshaw-Jam-${{ inputs.version_name }}.aab
+          files: Rickshaw-Jam-${{ env.VNAME }}.aab
