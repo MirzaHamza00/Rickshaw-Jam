@@ -60,6 +60,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .lvgrid{overflow-y:auto;margin-top:14px;flex:1;min-height:200px;padding:0 2px 6px;-webkit-overflow-scrolling:touch}
 .lvcity{display:flex;justify-content:space-between;align-items:baseline;margin:12px 4px 6px;font-size:15px}
 .lvcity span{font-size:12px;color:#8a8070;font-weight:700}
+.dj{width:100%;border:0;font:inherit;text-align:left;display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#c2185b,#ff5a4d);color:#fff;border-radius:18px;padding:10px 14px;box-shadow:0 4px 0 #8a1040;cursor:pointer;margin:2px 0 8px}
+.dj:active{transform:translateY(2px)}
+.dj.ok{background:#1FA35C;box-shadow:0 4px 0 #13703e}
+.djd{width:46px;height:48px;border-radius:12px;background:#fffaf0;color:#2a2620;font-weight:900;font-size:21px;line-height:1;display:flex;flex-direction:column;align-items:center;gap:3px;overflow:hidden;flex:none}
+.djd i{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#2a2620;width:100%;text-align:center;padding:3px 0;letter-spacing:.5px;text-transform:uppercase}
+.djt{flex:1;min-width:0}.djt b{display:block;font-size:17px;font-weight:900}.djt small{display:block;font-size:12px;font-weight:600;opacity:.92;line-height:1.3}
+.dj em{font-style:normal;font-weight:900;font-size:16px;display:flex;gap:5px;align-items:center}
+.sets{display:flex;gap:6px;padding:10px 2px 2px;border-top:1px solid #eadfc8}
+.sets>*{flex:1 1 auto;border:0;font:inherit;font-size:12px;font-weight:800;color:#2a2620;background:#efe6d4;border-radius:11px;padding:10px 6px;text-align:center;text-decoration:none;cursor:pointer;white-space:nowrap}
+.sets .no{color:#9b8f79;background:#f5efe2}
 .lvrow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .lb{position:relative;border:0;font:inherit;border-radius:14px;padding:9px 0 6px;background:#1FA35C;color:#fff;box-shadow:0 3px 0 #13703e;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
 .lb .n{font-size:18px;font-weight:900}
@@ -92,7 +102,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <div class="coins"><i class="coin"></i><span id="coins">0</span></div>
   <div class="bot">
     <button class="btn" id="bRestart">↻ Restart</button>
-    <button class="btn gold" id="bHint">💡 Hint <small style="font-weight:700">· 20</small></button>
+    <button class="btn gold" id="bHint"><svg width="19" height="19" viewBox="0 0 24 24"><path d="M12 1.800a7.200 7.200 0 0 0-4.300 13V17h8.600v-2.200A7.200 7.200 0 0 0 12 1.800z" fill="#fffdf4" stroke="#3b2700" stroke-width="1.800"/><path d="M8.800 19.200h6.400M10 21.800h4" stroke="#3b2700" stroke-width="2" stroke-linecap="round"/></svg>Hint <small style="font-weight:700" id="hCost">· 20</small></button>
   </div>
   <div id="toast"></div>
   <div id="banner"><div class="b1" id="bn1"></div><div class="b2" id="bn2"></div><div class="b3" id="bn3"></div></div>
@@ -100,6 +110,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <div class="ov drawer" id="oHome"><div class="card home">
     <div class="dhead"><div><small>Rickshaw Jam</small><h2>Levels</h2></div><button class="xbtn" id="bClose" aria-label="Close">✕</button></div>
     <div class="lvgrid" id="lvgrid"></div>
+    <div class="sets"><button id="sSnd"></button><button id="sVib"></button><a href="mailto:imaginary.works00@gmail.com?subject=Rickshaw%20Jam%201.1.0">Feedback</a><a href="https://github.com/MirzaHamza00/Rickshaw-Jam/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy</a></div>
   </div></div>
   <div class="ov" id="oWin"><div class="card">
     <h2 id="wTitle">Traffic cleared!</h2>
@@ -112,6 +123,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
     <p id="loseTxt">The road is still jammed.</p>
     <div class="row"><button class="btn gold" id="bAd">▶ Watch ad · +5 moves</button><button class="btn" id="bRetry">↻ Retry</button><button class="btn" id="bHome2">☰ Levels</button></div>
   </div></div>
+  <div id="adv"><div id="advH">Ad playing…</div><small id="advT">3</small></div>
 <div id="splash" role="dialog" aria-label="Imaginary Works">
   <svg viewBox="20 4 112 114" aria-hidden="true">
     <g class="gear" fill="#FF7A45">
@@ -126,7 +138,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   </svg>
   <div class="sw">Imaginary <span>Works</span></div>
   <div class="sp2">presents</div>
-  <div id="adv"><div id="advH">Ad playing…</div><small id="advT">3</small></div>
 </div>
 
 <script>
@@ -135,13 +146,14 @@ const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=0,H=0,DPR=1;
 const S={level:1,coins:0};
-S.max=1;S.stars={};
+S.max=1;S.stars={};S.free=3;S.mute=false;S.novib=false;S.day={d:0,n:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rickshawjam3')||'{}'))}catch(e){}
 function save(){try{localStorage.setItem('rickshawjam3',JSON.stringify(S))}catch(e){}}
 let AC=null;
+const vib=p=>{if(!S.novib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
 function audioInit(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-function tone(f,d,type,vol,slide,delay){if(!AC)return;const t=AC.currentTime+(delay||0);const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(vol||.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}
-const SFX={go(){tone(140,.22,'sawtooth',.03,90);tone(260,.16,'triangle',.05,480,.04)},honk(){tone(410,.1,'square',.035);tone(410,.14,'square',.035,null,.13)},win(){[523,659,784,1046].forEach((f,i)=>tone(f,.22,'triangle',.06,null,i*.1))},lose(){tone(300,.5,'sawtooth',.04,120)},coin(){tone(1200,.08,'square',.02,1800)}};
+function tone(f,d,type,vol,slide,delay){if(!AC||S.mute)return;const t=AC.currentTime+(delay||0);const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(vol||.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}
+const SFX={go(){tone(140,.22,'sawtooth',.03,90);tone(260,.16,'triangle',.05,480,.04)},honk(){tone(392,.11,'triangle',.07);tone(494,.11,'triangle',.05);tone(392,.16,'triangle',.07,null,.14);tone(494,.16,'triangle',.05,null,.14)},win(){[523,659,784,1046].forEach((f,i)=>tone(f,.22,'triangle',.06,null,i*.1))},lose(){tone(300,.5,'sawtooth',.04,120)},coin(){tone(1175,.12,'sine',.045);tone(1568,.18,'sine',.04,null,.06)}};
 
 function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)}
 function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,gg=n>>8&255,b=n&255;r=Math.max(0,Math.min(255,r+a));gg=Math.max(0,Math.min(255,gg+a));b=Math.max(0,Math.min(255,b+a));return'rgb('+r+','+gg+','+b+')'}
@@ -348,9 +360,13 @@ function placeRoads(L,ws,R){// spread roads of widths ws along an axis of length
     if(out.every(o=>p>=o.p+o.w+2||p+ws[i]+2<=o.p))out.push({p,w:ws[i]})}
   return out.sort((a,b)=>a.p-b.p);
 }
+let DAY=false,SEED=0;
+const dayNum=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const dayStreak=()=>S.day.d>=dayNum()-1?S.day.n:0,dayDone=()=>S.day.d===dayNum(),dayCoins=()=>60+10*Math.min(7,dayStreak()+(dayDone()?0:1));
+const curLv=()=>DAY?[11,12,13,16,14,17,18][dayNum()%7]:S.level;
 function levelSpec(lv){
-  const ci=Math.floor((lv-1)/10)%CITIES.length,cyc=Math.floor((lv-1)/(10*CITIES.length)),idx=(lv-1)%10;
-  const R=rng(lv*977+31);
+  const ci=DAY?dayNum()%CITIES.length:Math.floor((lv-1)/10)%CITIES.length,cyc=Math.floor((lv-1)/(10*CITIES.length)),idx=(lv-1)%10;
+  const R=rng(lv*977+31+SEED);
   const c=Math.min(10,8+Math.floor((lv-1)/6)+cyc),r=Math.min(15,11+Math.floor((lv-1)/4)+cyc);
   // how many 2-lane main roads and 1-lane side roads
   let h2=1,v2=1,hs=0,vs=0;
@@ -369,7 +385,7 @@ function levelSpec(lv){
   }
   const vip=lv%5===0;
   const night=lv>4&&idx===7;
-  const dens=Math.min(.9,(lv<=2?.5:.58)+lv*.008+cyc*.05);
+  const dens=lv<=6?[.2,.32,.52,.36,.46,.5][lv-1]:Math.min(.9,.58+lv*.008+cyc*.05);
   return{lv,ci,city:CITIES[ci],idx,c,r,H,V,ring,vip,night,dens,turnP:Math.min(.65,.3+lv*.015),uP:lv>=3?Math.min(.35,.12+lv*.01):0,area:CITIES[ci].areas[idx]};
 }
 // per-cell legal driving directions (bitmask), traffic keeps LEFT like in Pakistan
@@ -421,7 +437,7 @@ function solveDepth(vs){const g=buildGrid(vs);let left=vs.slice(),depth=0;
   while(left.length){const free=left.filter(v=>!pathBlock(v,g));if(!free.length)return -1;depth++;for(const v of free)g[v.y*SP.c+v.x]=-1;left=left.filter(v=>!free.includes(v))}return depth}
 // VIP route: a winding, lane-legal path that enters at one edge and leaves at another, turning at junctions
 function vipRoute(sp){
-  const R=rng(sp.lv*313+9),{c,r}=sp,ent=[];
+  const R=rng(sp.lv*313+9+SEED),{c,r}=sp,ent=[];
   for(let y=0;y<r;y++){if(has(0,y,0)&&!ringAt(0,y))ent.push([0,y,0]);if(has(c-1,y,2)&&!ringAt(c-1,y))ent.push([c-1,y,2])}
   for(let x=0;x<c;x++){if(has(x,0,1)&&!ringAt(x,0))ent.push([x,0,1]);if(has(x,r-1,3)&&!ringAt(x,r-1))ent.push([x,r-1,3])}
   const want=Math.min(6,3+Math.floor(sp.lv/15));let best=null,bs=-1e9;
@@ -462,7 +478,7 @@ function routeBlockers(vs,cells){const k=new Set(cells.map(([x,y])=>y*SP.c+x));r
 function genLevel(sp){
   NET=buildNet(sp);sp.vr=sp.vip?vipRoute(sp):null;if(sp.vip&&!sp.vr)sp.vip=false;
   let best=null,bs=-1;
-  for(let k=0;k<4;k++){const vs=genOnce(sp,sp.lv*7919+13+k*101);const d=solveDepth(vs);let sc=vs.length+d*2;if(sp.vip)sc+=routeBlockers(vs,sp.vr.cells)*5;if(sc>bs){bs=sc;best=vs}}
+  for(let k=0;k<4;k++){const vs=genOnce(sp,sp.lv*7919+13+k*101+SEED);const d=solveDepth(vs);let sc=vs.length+d*2;if(sp.vip)sc+=routeBlockers(vs,sp.vr.cells)*5;if(sc>bs){bs=sc;best=vs}}
   if(sp.vip){const bay=sp.vr.cells.slice(0,2).map(([x,y])=>y*sp.c+x);best=best.filter(v=>!bay.includes(v.y*sp.c+v.x))}
   best.forEach((v,i)=>v.id=i);return best;
 }
@@ -640,7 +656,7 @@ function lamp(g,x,y){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x+.04
 
 
 function buildScene(){
-  const R=rng(SP.lv*131+7),C=SP.city,c=L.c,r=L.r;lights=[];
+  const R=rng(SP.lv*131+7+SEED),C=SP.city,c=L.c,r=L.r;lights=[];
   bgC=document.createElement('canvas');bgC.width=Math.round(W*DPR);bgC.height=Math.round(H*DPR);const g=bgC.getContext('2d');worldT(g);
   g.fillStyle=pat(g,gNZ(C.grass[0]));g.fillRect(wl-1,wt-1,wr-wl+2,wb-wt+2);
   g.fillStyle=pat(g,gNZ(C.grass[1]));for(let yy=Math.floor(wt)-1;yy<wb+1;yy+=1.2)g.fillRect(wl-1,yy,wr-wl+2,.6);
@@ -774,6 +790,13 @@ let HINT=null;
 function hintSeq(){const g=grid.slice(),nd=SP.vip?vipNeed():null,out=[];
   for(let k=0;k<3;k++){const cand=L.vs.filter(v=>!v.gone&&v.st==='idle'&&!out.includes(v)&&!pathBlock(v,g));if(!cand.length)break;
     const pick=(nd&&cand.find(v=>nd.has(v.id)))||cand[0];out.push(pick);g[pick.y*L.c+pick.x]=-1}return out}
+let tapV=null;
+function drawFinger(g,t){if(S.max>1||DAY||HINT||state!=='play'||L.vs.some(v=>v.drop<1))return;
+  if(!tapV||tapV.gone||tapV.st!=='idle'||!L.vs.includes(tapV))tapV=L.vs.find(v=>!v.gone&&v.st==='idle'&&!pathBlock(v,grid));if(!tapV)return;
+  const[x,y]=vPose(tapV,t),k=(t*1.3)%1,d=.10*Math.abs(Math.sin(t*4));
+  g.save();g.strokeStyle='rgba(255,255,255,'+(1-k)+')';g.lineWidth=.07;g.beginPath();g.arc(x,y,.35+k*.55,0,7);g.stroke();
+  g.translate(x+.10+d,y+.12+d);g.rotate(-.35);g.fillStyle='#fff';g.strokeStyle='#2a2620';g.lineWidth=.05;g.lineJoin='round';
+  g.beginPath();g.moveTo(-.10,.02);g.quadraticCurveTo(0,-.10,.10,.02);g.lineTo(.10,.42);g.lineTo(.42,.52);g.quadraticCurveTo(.52,.56,.50,.68);g.lineTo(.42,1.02);g.lineTo(-.02,1.02);g.lineTo(-.30,.70);g.quadraticCurveTo(-.34,.58,-.22,.56);g.lineTo(-.10,.62);g.closePath();g.fill();g.stroke();g.restore()}
 function drawHint(g,t){
   if(!HINT)return;HINT.list=HINT.list.filter(v=>!v.gone&&v.st==='idle');if(!HINT.list.length){HINT=null;return}
   g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='rgba(6,8,16,.66)';g.fillRect(0,0,cv.width,cv.height);g.restore();worldT(g);
@@ -792,33 +815,35 @@ function routeClear(){return SP.vr.cells.every(([x,y])=>grid[y*L.c+x]<0)}
 function vipNeed(){const g=buildGrid(L.vs),nd=new Set(),st=[];for(const[x,y]of SP.vr.cells){const o=g[y*L.c+x];if(o>=0&&!nd.has(o)){nd.add(o);st.push(o)}}
   while(st.length){const v=L.vs[st.pop()];for(const[x,y]of v.route){const o=g[y*L.c+x];if(o>=0&&o!==v.id&&!nd.has(o)){nd.add(o);st.push(o)}}}return nd}
 /* ================= flow ================= */
-function loadLevel(lv){SP=levelSpec(lv);L={c:SP.c,r:SP.r,vs:genLevel(SP)};grid=buildGrid(L.vs);L.vs.forEach((v,i)=>{Object.assign(v,{st:'idle',gone:false,shake:0,hint:0,s:0,t:0,drop:-i*.015});v.path=vehiclePath(v)})}
+function loadLevel(lv){SEED=DAY?dayNum()*7331:0;SP=levelSpec(lv);L={c:SP.c,r:SP.r,vs:genLevel(SP)};grid=buildGrid(L.vs);L.vs.forEach((v,i)=>{Object.assign(v,{st:'idle',gone:false,shake:0,hint:0,s:0,t:0,drop:-i*.015});v.path=vehiclePath(v)})}
 let bannerT=0;
 function banner(a,b,c2){$('bn1').textContent=a;$('bn2').textContent=b;$('bn3').textContent=c2||'';$('banner').classList.add('on');clearTimeout(bannerT);bannerT=setTimeout(()=>$('banner').classList.remove('on'),2400)}
 function startLevel(){
-  loadLevel(S.level);HINT=null;moves=0;parts=[];bang=[];loseT=0;bus=null;
+  loadLevel(curLv());HINT=null;moves=0;parts=[];bang=[];loseT=0;bus=null;
   if(SP.vip){need=vipNeed().size;limit=need+Math.max(4,Math.ceil(need*.5));bus={path:samplePath(vipPts()),s:0,go:false,gone:false,sp:0}}
   else{need=L.vs.length;limit=need+Math.max(3,Math.ceil(need*.15))}
   layout();buildScene();ui();state='play';
   const extra=[];if(SP.ring)extra.push('Roundabout');if(SP.night)extra.push('Night');
   if(SP.vip)banner('Ambulance!','Clear the gold route for it',SP.vr.turns+' turns · '+need+' rickshaws in the way · '+SP.city.name);
+  else if(DAY)banner('Today\'s jam',SP.city.name+' · '+SP.area,[L.vs.length+' rickshaws','streak '+dayStreak(),...extra].join(' · '));
+  else if(S.max===1)banner('Welcome!','Tap a rickshaw with a free road','It drives the way its arrow points');
   else banner(SP.idx===0&&S.level>1?'New city!':'Level '+S.level,SP.city.name+' · '+SP.area,[L.vs.length+' rickshaws',...extra].join(' · '));
 }
 function ui(){const sp=SP||levelSpec(S.level);const left=Math.max(0,limit-moves);$('mvn').textContent=left;$('mv').classList.toggle('low',left<=3);
-  $('lvl').textContent='Level '+S.level+' · '+sp.city.name;$('coins').textContent=S.coins;
+  $('lvl').textContent=(DAY?'Today\'s jam':'Level '+S.level)+' · '+sp.city.name;$('coins').textContent=S.coins;$('hCost').textContent=S.free>0?'· '+S.free+' free':'· 20';
 }
 let toastT=0;function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),1600)}
 function tapVehicle(v){
   if(HINT){if(HINT.list.includes(v))HINT.list=HINT.list.filter(o=>o!==v);else HINT=null}
   const b=pathBlock(v,grid);v.hint=0;moves++;
-  if(!b){grid[v.y*L.c+v.x]=-1;v.st='exit';v.s=0;v.sp=2.4;SFX.go();if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}}
+  if(!b){grid[v.y*L.c+v.x]=-1;v.st='exit';v.s=0;v.sp=2.4;SFX.go();vib(10)}
   else{
     // drive along the route until it actually touches the blocking rickshaw, then back off
     const o=L.vs[b.id],bx=o.x+.5,by=o.y+.5;let sHit=.08;
     for(let i=0;i<v.path.length;i++){const p=v.path[i];if(Math.hypot(p[0]-bx,p[1]-by)<.86){sHit=Math.max(.08,i*STEP);break}}
     v.st='bump';v.t=0;v.sHit=sHit;v.dur=.25+sHit*.18;
     o.shake=1;o.shakeDelay=v.dur*.45;bang.push({x:bx,y:by,life:.8,delay:v.dur*.45});
-    setTimeout(SFX.honk,v.dur*450);if(navigator.vibrate)try{navigator.vibrate([30,40,30])}catch(e){}
+    setTimeout(SFX.honk,v.dur*450);vib([30,40,30])
   }
   ui();
   if(moves>=limit)setTimeout(()=>{if(state==='play'&&!levelDone()){state='losing';loseT=1.2}},60);
@@ -828,20 +853,25 @@ cv.addEventListener('pointerdown',e=>{audioInit();if(state!=='play')return;const
   const wx=(e.clientX-r.left-ox)/cell,wy=(e.clientY-r.top-oy)/cell;
   let best=null,bd=.62;for(const v of L.vs){if(v.gone||v.st!=='idle')continue;const d=Math.hypot(v.x+.5-wx,(v.y+.4)-wy);if(d<bd){bd=d;best=v}}
   if(best)tapVehicle(best)});
-function playLevel(n){audioInit();S.level=n;save();prevState='play';['oHome','oWin','oLose'].forEach(i=>$(i).classList.remove('on'));startLevel()}
+function playLevel(n){audioInit();DAY=false;S.level=n;save();prevState='play';['oHome','oWin','oLose'].forEach(i=>$(i).classList.remove('on'));startLevel()}
 function renderHome(){
   const max=S.max||1,total=Math.max(200,Math.ceil((max+50)/10)*10);let h='';
+  if(max>3)h+='<button class="dj'+(dayDone()?' ok':'')+'" id="bDay"><span class="djd"><i>'+new Date().toLocaleDateString('en',{month:'short'})+'</i>'+new Date().getDate()+'</span><span class="djt"><b>Today\'s jam</b><small>'+(dayDone()?'Cleared today · streak '+dayStreak()+' · new road tomorrow':'A new road every day · streak '+dayStreak())+'</small></span>'+(dayDone()?'<em>✓</em>':'<em><i class="coin"></i>'+dayCoins()+'</em>')+'</button>';
   for(let b=0;b<total;b+=10){const city=CITIES[Math.floor(b/10)%CITIES.length];
     h+='<div class="lvcity"><b>'+city.name+'</b><span>Levels '+(b+1)+'–'+(b+10)+'</span></div><div class="lvrow">';
     for(let n=b+1;n<=b+10;n++){const st=(S.stars||{})[n]||0,open=n<=max,cur=n===max,vip=n%5===0;
-      h+='<button class="lb'+(open?'':' lock')+(cur?' cur':'')+(vip?' vip':'')+'" data-n="'+n+'"'+(open?'':' disabled')+'>'+(open?'<span class="n">'+n+'</span>':'<span class="n">🔒</span>')+
-        (vip?'<span class="tagv">🚑</span>':'')+'<span class="st">'+(open?'★★★'.slice(0,st).padEnd(3,'☆'):'')+'</span></button>'}
+      h+='<button class="lb'+(open?'':' lock')+(cur?' cur':'')+(vip?' vip':'')+'" data-n="'+n+'"'+(open?'':' disabled')+'>'+(open?'<span class="n">'+n+'</span>':'<span class="n">'+n+'</span><svg width="12" height="12" viewBox="0 0 24 24"><rect x="4.500" y="10" width="15" height="11.500" rx="3" fill="#a89d88"/><path d="M8 10V7.500a4 4 0 0 1 8 0V10" fill="none" stroke="#a89d88" stroke-width="2.600"/></svg>')+
+        (vip?'<span class="tagv"><svg width="11" height="11" viewBox="0 0 24 24" style="display:block"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="'+(open?'#ff5a5a':'#fff')+'"/></svg></span>':'')+(open?'<span class="st">'+'★★★'.slice(0,st).padEnd(3,'☆')+'</span>':'')+'</button>'}
     h+='</div>'}
   $('lvgrid').innerHTML=h;
   $('lvgrid').querySelectorAll('.lb:not(.lock)').forEach(b=>b.onclick=()=>playLevel(+b.dataset.n));
+  {const d=$('bDay');if(d)d.onclick=()=>{audioInit();DAY=true;prevState='play';['oHome','oWin','oLose'].forEach(i=>$(i).classList.remove('on'));startLevel()}}
+  setSet();
   setTimeout(()=>{const c=$('lvgrid').querySelector('.cur');if(c)c.scrollIntoView({block:'center'})},30);
 }
 let prevState='play';
+function setSet(){$('sSnd').textContent='Sound '+(S.mute?'off':'on');$('sSnd').classList.toggle('no',S.mute);$('sVib').textContent='Vibration '+(S.novib?'off':'on');$('sVib').classList.toggle('no',S.novib)}
+$('sSnd').onclick=()=>{S.mute=!S.mute;save();setSet();audioInit();SFX.coin()};$('sVib').onclick=()=>{S.novib=!S.novib;save();setSet();vib(25)};
 function showHome(){if(state!=='menu')prevState=state;state='menu';renderHome();$('oHome').classList.add('on')}
 function closeHome(){$('oHome').classList.remove('on');state=prevState}
 $('bLevels').onclick=showHome;$('bClose').onclick=closeHome;
@@ -849,6 +879,7 @@ $('oHome').addEventListener('click',e=>{if(e.target.id==='oHome')closeHome()});
 $('bHome').onclick=showHome;$('bHome2').onclick=showHome;
 $('bRestart').onclick=()=>{if(state==='play'||state==='won'){$('oWin').classList.remove('on');startLevel()}};
 $('bHint').onclick=()=>{if(state!=='play')return;if(HINT){toast('Follow the numbers 1, 2, 3');return}const seq=hintSeq();if(!seq.length)return;
+  if(S.free>0){S.free--;save();ui();HINT={list:seq};SFX.coin();return}
   if(S.coins<20){toast('Free hint after a short ad');playAd(()=>{HINT={list:hintSeq()}});return}
   S.coins-=20;save();ui();HINT={list:seq};SFX.coin()};
 
@@ -874,7 +905,8 @@ async function adsInit(){const A=adMob();if(!A)return;try{
 async function prepRew(){const A=adMob();if(!A||!AdS.can)return;try{await A.prepareRewardVideoAd({adId:ADS.rewarded,isTesting:ADS.test});AdS.rewardReady=true}catch(_){AdS.rewardReady=false}}
 async function prepInt(){const A=adMob();if(!A||!AdS.can)return;try{await A.prepareInterstitial({adId:ADS.inter,isTesting:ADS.test});AdS.interReady=true}catch(_){AdS.interReady=false}}
 function demoAd(title,cb){$('advH').textContent=title;$('adv').classList.add('on');let n=3;$('advT').textContent=n;const iv=setInterval(()=>{n--;$('advT').textContent=n;if(n<=0){clearInterval(iv);$('adv').classList.remove('on');cb(true)}},800)}
-function playAd(cb){const A=adMob();if(!A||!AdS.on)return demoAd('Ad playing…',()=>cb());
+function playAd(cb){const A=adMob();if(NATIVE&&(!A||!AdS.on)){toast('No ad right now. Here is your reward anyway!');cb();adsInit();return}
+  if(!A||!AdS.on)return demoAd('Ad playing…',()=>cb());
   if(!AdS.rewardReady){toast('No ad right now. Here is your reward anyway!');cb();prepRew();return}
   AdS.rewardOk=false;AdS.rewardReady=false;let done=false;
   const fin=ok=>{if(done)return;done=true;prepRew();if(ok===false){toast('Watch the whole ad to get the reward');return}if(ok===null)toast('No ad right now. Here is your reward anyway!');cb()};
@@ -890,11 +922,14 @@ $('lvl').onclick=showHome;
 function winLevel(){
   state='won';let stars;
   stars=moves<=need+(SP.vip?1:0)?3:moves<=need+2+(SP.vip?1:0)?2:1;
-  const reward=10+S.level*2+(stars===3?10:0)+(SP.vip?15:0);S.coins+=reward;S.stars=S.stars||{};S.stars[S.level]=Math.max(S.stars[S.level]||0,stars);S.level++;S.max=Math.max(S.max||1,S.level);save();
-  $('wTitle').textContent=SP.vip?'Ambulance got through! 🚑':'Traffic cleared!';
+  let reward=10+S.level*2+(stars===3?10:0)+(SP.vip?15:0);S.stars=S.stars||{};
+  if(DAY){const first=!dayDone();if(first){reward=dayCoins();S.day={d:dayNum(),n:dayStreak()+1}}else reward=10}
+  else{S.stars[S.level]=Math.max(S.stars[S.level]||0,stars);S.level++;S.max=Math.max(S.max||1,S.level)}
+  S.coins+=reward;const wasDay=DAY,ci0=SP.ci;DAY=false;SEED=0;save();
+  $('bNext').textContent=wasDay?'Level '+S.level+' ▶':'Next level ▶';$('wTitle').textContent=wasDay?'Today\'s jam cleared!':SP.vip?'Ambulance got through! 🚑':'Traffic cleared!';
   $('wStars').innerHTML=[0,1,2].map(i=>'<span class="'+(i<stars?'on':'off')+'">★</span>').join('');
   const nx=levelSpec(S.level);
-  $('wTxt').innerHTML=('Done in <b>'+moves+'</b> moves'+(stars===3?' — perfect!':''))+'<br>You earned <b>'+reward+'</b> coins.'+(nx.ci!==SP.ci?'<br><br>Next stop: <b>'+nx.city.name+'</b> 🛺':'');
+  $('wTxt').innerHTML=('Done in <b>'+moves+'</b> moves'+(stars===3?' — perfect!':''))+'<br>You earned <b>'+reward+'</b> coins.'+(wasDay?'<br><br>Streak: <b>'+S.day.n+(S.day.n===1?' day':' days')+'</b>. A new road is waiting tomorrow.':nx.ci!==ci0?'<br><br>Next stop: <b>'+nx.city.name+'</b> 🛺':'');
   ui();SFX.win();for(let i=0;i<60;i++)parts.push({x:L.c/2,y:L.r/2,vx:(Math.random()-.5)*12,vy:-Math.random()*12-2,life:1.6,col:CARC[i%CARC.length],conf:1,rs:Math.random()*10});
   setTimeout(()=>$('oWin').classList.add('on'),700);
 }
@@ -930,7 +965,7 @@ function frame(now){
     cx.globalCompositeOperation='source-over'}
   drawBus(cx,t);
   drawArrows(cx,t);
-  drawHint(cx,t);
+  drawHint(cx,t);drawFinger(cx,t);
   for(const k of kites){k.x+=k.vx*dt;if(k.x>wr+1)k.x=wl-1;const kx=k.x+Math.sin(t*.9+k.ph)*.25,ky=k.y+Math.cos(t*1.3+k.ph)*.15;
     cx.strokeStyle='rgba(255,255,255,.3)';cx.lineWidth=.01;cx.beginPath();cx.moveTo(kx,ky+.2);cx.quadraticCurveTo(kx-1.2,ky+2,kx-2.6,wb+1);cx.stroke();
     cx.save();cx.translate(kx,ky);cx.rotate(Math.sin(t*1.7+k.ph)*.25);cx.fillStyle=k.col;cx.beginPath();cx.moveTo(0,-.22);cx.lineTo(.17,0);cx.lineTo(0,.22);cx.lineTo(-.17,0);cx.closePath();cx.fill();
@@ -1114,10 +1149,10 @@ try{
 <script>
 /* Android back button: close a panel, otherwise leave the app */
 (function(){const C=window.Capacitor;if(!C||!C.Plugins||!C.Plugins.App)return;
-C.Plugins.App.addListener('backButton',()=>{const h=document.getElementById('oHome');
- if(h&&h.classList.contains('on')){closeHome();return}
- if(document.getElementById('oWin').classList.contains('on')||document.getElementById('oLose').classList.contains('on')){showHome();return}
- C.Plugins.App.exitApp()})})();
+C.Plugins.App.addListener('backButton',()=>window.onBack(()=>C.Plugins.App.minimizeApp()))})();
+window.onBack=leave=>{if(document.getElementById('adv').classList.contains('on'))return;const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('off'))return hideSplash();
+ if(document.getElementById('oHome').classList.contains('on'))return leave();showHome()};
+
 </script>
 </body>
 </html>

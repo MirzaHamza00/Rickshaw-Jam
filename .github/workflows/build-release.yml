@@ -17,6 +17,9 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
       - name: Work out the version name
         env:
           IN: ${{ inputs.version_name }}
@@ -25,9 +28,6 @@ jobs:
           V="$IN"
           if [ -z "$V" ]; then V="$(cat VERSION 2>/dev/null || echo 1.0.0)"; fi
           echo "VNAME=$V" >> "$GITHUB_ENV"
-
-      - name: Get the code
-        uses: actions/checkout@v4
 
       - name: Check the signing key is set up
         env:
@@ -65,7 +65,7 @@ jobs:
       - name: Build the App Bundle
         run: |
           cd android
-          ./gradlew bundleRelease --no-daemon
+          for i in 1 2 3; do ./gradlew bundleRelease --no-daemon && ok=1 && break; sleep 20; done; [ -n "${ok:-}" ]
 
       - name: Sign the App Bundle with the upload key
         env:
